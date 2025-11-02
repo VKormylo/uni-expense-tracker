@@ -3,6 +3,8 @@ import '../widgets/app_logo.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/custom_segmented_control.dart';
+import '../services/auth_service.dart';
+import '../services/analytics_service.dart';
 import 'registration_screen.dart';
 import 'home_screen.dart';
 
@@ -14,10 +16,18 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isLoading = false;
   int _selectedTab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    AnalyticsService.logScreenView(screenName: 'login_screen');
+  }
 
   @override
   void dispose() {
@@ -26,11 +36,75 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _handleLogin() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const HomeScreen()),
-    );
+  String? _validateEmail(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Будь ласка, введіть email';
+    }
+    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+    if (!emailRegex.hasMatch(value)) {
+      return 'Будь ласка, введіть правильний формат email';
+    }
+    return null;
+  }
+
+  String? _validatePassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Будь ласка, введіть пароль';
+    }
+    if (value.length < 6) {
+      return 'Пароль повинен містити мінімум 6 символів';
+    }
+    return null;
+  }
+
+  Future<void> _handleLogin() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await AuthService.signInWithEmail(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+
+      await AnalyticsService.logLogin(loginMethod: 'email');
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Успішний вхід!'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
+          ),
+        );
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString()),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   void _navigateToRegistration() {
@@ -104,75 +178,85 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Вітаємо',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.black87,
-                          height: 32 / 24,
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Вітаємо',
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.black87,
+                            height: 32 / 24,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
+                        const SizedBox(height: 8),
 
-                      Text(
-                        'Увійдіть в акаунт або створіть новий',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: const Color(0xFF717182),
-                          height: 24 / 16,
+                        Text(
+                          'Увійдіть в акаунт або створіть новий',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: const Color(0xFF717182),
+                            height: 24 / 16,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 24),
+                        const SizedBox(height: 24),
 
-                      // Segmented Control
-                      CustomSegmentedControl(
-                        options: const ['Увійти', 'Реєстрація'],
-                        selectedIndex: _selectedTab,
-                        onChanged: (index) {
-                          setState(() {
-                            _selectedTab = index;
-                          });
-                          if (index == 1) {
-                            _navigateToRegistration();
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 16),
+                        CustomSegmentedControl(
+                          options: const ['Увійти', 'Реєстрація'],
+                          selectedIndex: _selectedTab,
+                          onChanged: (index) {
+                            setState(() {
+                              _selectedTab = index;
+                            });
+                            if (index == 1) {
+                              _navigateToRegistration();
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 16),
 
-                      // Email Field
-                      CustomTextField(
-                        label: 'Email',
-                        placeholder: 'example@email.com',
-                        controller: _emailController,
-                      ),
-                      const SizedBox(height: 16),
+                        CustomTextField(
+                          label: 'Email',
+                          placeholder: 'example@email.com',
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          validator: _validateEmail,
+                        ),
+                        const SizedBox(height: 16),
 
-                      // Password Field
-                      CustomTextField(
-                        label: 'Пароль',
-                        placeholder: 'Введіть пароль',
-                        isPassword: true,
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        onTogglePassword: () {
-                          setState(() {
-                            _obscurePassword = !_obscurePassword;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 16),
+                        CustomTextField(
+                          label: 'Пароль',
+                          placeholder: 'Введіть пароль',
+                          isPassword: true,
+                          controller: _passwordController,
+                          obscureText: _obscurePassword,
+                          onTogglePassword: () {
+                            setState(() {
+                              _obscurePassword = !_obscurePassword;
+                            });
+                          },
+                          validator: _validatePassword,
+                        ),
+                        const SizedBox(height: 16),
 
-                      // Login Button
-                      CustomButton(
-                        text: 'Увійти',
-                        onPressed: _handleLogin,
-                        backgroundColor: const Color(0xFF030213),
-                      ),
-                    ],
+                        // Login Button
+                        _isLoading
+                            ? const Center(
+                                child: Padding(
+                                  padding: EdgeInsets.all(16.0),
+                                  child: CircularProgressIndicator(),
+                                ),
+                              )
+                            : CustomButton(
+                                text: 'Увійти',
+                                onPressed: _handleLogin,
+                                backgroundColor: const Color(0xFF030213),
+                              ),
+                      ],
+                    ),
                   ),
                 ),
 
