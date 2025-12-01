@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:provider/provider.dart';
 import '../widgets/transaction_item.dart';
 import '../widgets/bottom_nav_bar.dart';
+import '../widgets/add_transaction_modal.dart';
+import '../widgets/transaction_details_modal.dart';
+import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../services/crashlytics_service.dart';
 import '../services/analytics_service.dart';
@@ -16,8 +20,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _selectedIndex = 0;
-
   @override
   void initState() {
     super.initState();
@@ -197,14 +199,18 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            '₴15 420',
-                            style: TextStyle(
-                              fontSize: 30,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              fontFamily: 'Rubik',
-                            ),
+                          Consumer<TransactionProvider>(
+                            builder: (context, provider, child) {
+                              return Text(
+                                '₴${provider.currentBalance.toStringAsFixed(0)}',
+                                style: const TextStyle(
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                  fontFamily: 'Rubik',
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),
@@ -272,14 +278,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 4),
-                                  const Text(
-                                    '+₴25 000',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF00A63E),
-                                      fontFamily: 'Rubik',
-                                    ),
+                                  Consumer<TransactionProvider>(
+                                    builder: (context, provider, child) {
+                                      return Text(
+                                        '+₴${provider.totalIncome.toStringAsFixed(0)}',
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF00A63E),
+                                          fontFamily: 'Rubik',
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ],
                               ),
@@ -331,14 +341,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 4),
-                                  const Text(
-                                    '-₴9 580',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFFE7000B),
-                                      fontFamily: 'Rubik',
-                                    ),
+                                  Consumer<TransactionProvider>(
+                                    builder: (context, provider, child) {
+                                      return Text(
+                                        '-₴${provider.totalWithdrawal.toStringAsFixed(0)}',
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFFE7000B),
+                                          fontFamily: 'Rubik',
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ],
                               ),
@@ -356,61 +370,81 @@ class _HomeScreenState extends State<HomeScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: Container(
-                        height: 82,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF030213),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.add, color: Colors.white, size: 16),
-                            SizedBox(height: 8),
-                            Text(
-                              'Додати',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white,
-                                fontFamily: 'Rubik',
+                      child: GestureDetector(
+                        onTap: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (context) => const AddTransactionModal(),
+                          );
+                        },
+                        child: Container(
+                          height: 82,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF030213),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.add, color: Colors.white, size: 16),
+                              SizedBox(height: 8),
+                              Text(
+                                'Додати',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white,
+                                  fontFamily: 'Rubik',
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Container(
-                        height: 82,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: const Color(0xFFE5E7EB),
-                            width: 1,
+                      child: GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const HistoryScreen(),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          height: 82,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: const Color(0xFFE5E7EB),
+                              width: 1,
+                            ),
                           ),
-                        ),
-                        child: const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.history,
-                              color: Color(0xFF101828),
-                              size: 16,
-                            ),
-                            SizedBox(height: 8),
-                            Text(
-                              'Історія',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
+                          child: const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.history,
                                 color: Color(0xFF101828),
-                                fontFamily: 'Rubik',
+                                size: 16,
                               ),
-                            ),
-                          ],
+                              SizedBox(height: 8),
+                              Text(
+                                'Історія',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFF101828),
+                                  fontFamily: 'Rubik',
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -496,44 +530,90 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 24),
 
                       // Transactions List
-                      const TransactionItem(
-                        title: 'Покупки в супермаркеті',
-                        category: 'Продукти',
-                        amount: '-₴450',
-                        date: '15.01.2024',
-                        iconColor: Color(0xFFFB2C36),
-                        icon: Icons.shopping_cart,
-                        backgroundColor: Color(0xFFF9FAFB),
-                      ),
-                      const SizedBox(height: 16),
-                      const TransactionItem(
-                        title: 'Щомісячна зарплата',
-                        category: 'Зарплата',
-                        amount: '+₴25 000',
-                        date: '15.01.2024',
-                        iconColor: Color(0xFF00C950),
-                        icon: Icons.account_balance_wallet,
-                        backgroundColor: Color(0xFFF9FAFB),
-                      ),
-                      const SizedBox(height: 16),
-                      const TransactionItem(
-                        title: 'Проїзд в автобусі',
-                        category: 'Транспорт',
-                        amount: '-₴1 200',
-                        date: '14.01.2024',
-                        iconColor: Color(0xFF2B7FFF),
-                        icon: Icons.directions_bus,
-                        backgroundColor: Color(0xFFF9FAFB),
-                      ),
-                      const SizedBox(height: 16),
-                      const TransactionItem(
-                        title: 'Кінотеатр',
-                        category: 'Розваги',
-                        amount: '-₴850',
-                        date: '14.01.2024',
-                        iconColor: Color(0xFFAD46FF),
-                        icon: Icons.movie,
-                        backgroundColor: Color(0xFFF9FAFB),
+                      Consumer<TransactionProvider>(
+                        builder: (context, provider, child) {
+                          if (provider.isLoading &&
+                              provider.recentTransactions.isEmpty) {
+                            return const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(20.0),
+                                child: CircularProgressIndicator(),
+                              ),
+                            );
+                          }
+
+                          if (provider.error != null &&
+                              provider.recentTransactions.isEmpty) {
+                            return Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(20.0),
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      provider.error!,
+                                      style: const TextStyle(color: Colors.red),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    ElevatedButton(
+                                      onPressed: () =>
+                                          provider.refreshTransactions(),
+                                      child: const Text('Спробувати знову'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }
+
+                          if (provider.recentTransactions.isEmpty) {
+                            return const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(20.0),
+                                child: Text(
+                                  'Немає транзакцій',
+                                  style: TextStyle(
+                                    color: Color(0xFF6A7282),
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+
+                          return Column(
+                            children: provider.recentTransactions
+                                .map(
+                                  (transaction) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        showModalBottomSheet(
+                                          context: context,
+                                          isScrollControlled: true,
+                                          backgroundColor: Colors.transparent,
+                                          builder: (context) =>
+                                              TransactionDetailsModal(
+                                                transaction: transaction,
+                                              ),
+                                        );
+                                      },
+                                      child: TransactionItem(
+                                        title: transaction.title,
+                                        category: transaction.category,
+                                        amount: transaction.formattedAmount,
+                                        date: transaction.formattedDate,
+                                        iconColor: transaction.categoryColor,
+                                        icon: transaction.categoryIcon,
+                                        backgroundColor: const Color(
+                                          0xFFF9FAFB,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -574,9 +654,6 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: BottomNavBar(
         currentIndex: 0,
         onTap: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
           if (index == 1) {
             Navigator.push(
               context,
@@ -584,7 +661,14 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           }
         },
-        onCenterTap: () {},
+        onCenterTap: () {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (context) => const AddTransactionModal(),
+          );
+        },
       ),
     );
   }

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import 'services/firebase_service.dart';
 import 'services/analytics_service.dart';
 import 'services/crashlytics_service.dart';
 import 'services/auth_service.dart';
+import 'providers/transaction_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 
@@ -28,16 +31,25 @@ class ExpenseTrackerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'ExpenseTracker',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-        useMaterial3: true,
-        textTheme: GoogleFonts.rubikTextTheme(Theme.of(context).textTheme),
+    return ChangeNotifierProvider(
+      create: (_) => TransactionProvider(),
+      child: MaterialApp(
+        title: 'ExpenseTracker',
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+          useMaterial3: true,
+          textTheme: GoogleFonts.rubikTextTheme(Theme.of(context).textTheme),
+        ),
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('en', 'US'), Locale('uk', 'UA')],
+        navigatorObservers: [AnalyticsService.observer],
+        debugShowCheckedModeBanner: false,
+        home: const AuthWrapper(),
       ),
-      navigatorObservers: [AnalyticsService.observer],
-      debugShowCheckedModeBanner: false,
-      home: const AuthWrapper(),
     );
   }
 }
