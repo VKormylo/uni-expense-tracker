@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/transaction.dart';
 import '../providers/transaction_provider.dart';
+import '../services/auth_service.dart';
 
 class _NumberTextInputFormatter extends TextInputFormatter {
   @override
@@ -264,8 +265,20 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
       (cat) => cat['name'] == _selectedCategory,
     );
 
+    final user = AuthService.getCurrentUser();
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Користувач не автентифікований'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     final transaction = Transaction(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
+      userId: user.uid,
       title: _descriptionController.text.isNotEmpty
           ? _descriptionController.text
           : _selectedCategory!,

@@ -7,6 +7,7 @@ import 'services/analytics_service.dart';
 import 'services/crashlytics_service.dart';
 import 'services/auth_service.dart';
 import 'providers/transaction_provider.dart';
+import 'repositories/transaction_repository.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 
@@ -32,7 +33,10 @@ class ExpenseTrackerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => TransactionProvider(),
+      create: (_) {
+        final repository = FirestoreTransactionRepository();
+        return TransactionProvider(repository: repository);
+      },
       child: MaterialApp(
         title: 'ExpenseTracker',
         theme: ThemeData(
@@ -69,7 +73,14 @@ class AuthWrapper extends StatelessWidget {
           );
         }
 
-        if (snapshot.hasData && snapshot.data != null) {
+        final user = snapshot.data;
+        if (user != null) {
+          // Оновити userId в TransactionProvider при вході користувача
+          final provider = Provider.of<TransactionProvider>(
+            context,
+            listen: false,
+          );
+          provider.updateUserId(user.uid);
           return const HomeScreen();
         }
 

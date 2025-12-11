@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/transaction.dart';
 import '../providers/transaction_provider.dart';
+import 'edit_transaction_modal.dart';
 
 class TransactionDetailsModal extends StatelessWidget {
   final Transaction transaction;
@@ -134,6 +135,49 @@ class TransactionDetailsModal extends StatelessWidget {
                   ),
 
                   const SizedBox(height: 32),
+
+                  // Edit Button
+                  Consumer<TransactionProvider>(
+                    builder: (context, provider, child) {
+                      return SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed: provider.isLoading
+                              ? null
+                              : () {
+                                  Navigator.of(context).pop();
+                                  showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    backgroundColor: Colors.transparent,
+                                    builder: (context) => EditTransactionModal(
+                                      transaction: transaction,
+                                    ),
+                                  );
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF030213),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: const Text(
+                            'Редагувати транзакцію',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                              fontFamily: 'Rubik',
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 12),
 
                   // Delete Button
                   Consumer<TransactionProvider>(
